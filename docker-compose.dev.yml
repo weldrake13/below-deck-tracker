@@ -5,6 +5,8 @@ services:
   web:
     build:
       target: build
+    read_only: false
+    mem_limit: 2g
     environment:
       NODE_ENV: development
       CONTENT_DIR: /app/content
