@@ -2,7 +2,7 @@
 
 Everything the app shows about yachts and shows lives in this folder as plain JSON.
 No code change is needed to add a yacht, fix a season number, or add a newly-discovered
-MMSI — edit the file and restart the app (`docker compose restart web` in production,
+MMSI — edit the file and restart the app (`sudo docker compose restart web` in production,
 or just save the file if you're running `./start.sh` in dev, which reloads itself).
 
 ## `yachts.json`
@@ -56,7 +56,7 @@ pick something that reads clearly as white text on top of it if you add a new on
 Restart the app so it re-reads these files:
 
 ```bash
-docker compose restart web   # production
+sudo docker compose restart web   # production
 ```
 
 (`./start.sh` in dev restarts itself on save — no action needed.)

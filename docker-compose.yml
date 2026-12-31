@@ -2,13 +2,18 @@ services:
   web:
     build:
       context: .
+      args:
+        APP_UID: "${APP_UID:-10001}"
+        APP_GID: "${APP_GID:-10001}"
     image: below-deck-tracker
     restart: unless-stopped
     ports:
       # Host side is 3100 by default, not 3000 — jessica-jade already owns 3000
       # on this box. The container's own internal port (right-hand side) can
       # stay 3000; it's isolated inside the container, never touches the host.
-      - "${HTTP_PORT:-3100}:3000"
+      # Never publish on every address: Docker's ports skip the firewall. On the
+      # server .env sets BIND_ADDR to where the proxy reaches it.
+      - "${BIND_ADDR:-127.0.0.1}:${HTTP_PORT:-3100}:3000"
     environment:
       NODE_ENV: production
       # Live AIS tracking — see .env.example. Left blank, the app still runs,
@@ -21,6 +26,16 @@ services:
       # Last-saved positions, so a redeploy doesn't show a blank map for a few
       # minutes. Written every 5 minutes; capped at one small file, not a log.
       - position-cache:/var/cache/below-deck-tracker
+    read_only: true # only the cache volume and /tmp can be written
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
     healthcheck:
       test:
         - CMD

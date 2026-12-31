@@ -35,9 +35,13 @@ COPY src/public ./src/public
 # so editing content/yachts.json doesn't need a rebuild.
 COPY content ./content
 
-RUN mkdir -p "$CACHE_DIR" && chown -R node:node "$CACHE_DIR" /app
+# The app's own user. deploy.sh passes the number of the server's bdtracker account; the
+# default is for local use. Only the cache is writable: /app stays root's. A new named
+# volume takes its owner from this folder.
+ARG APP_UID=10001 APP_GID=10001
+RUN mkdir -p "$CACHE_DIR" && chown "$APP_UID:$APP_GID" "$CACHE_DIR"
 
-USER node
+USER $APP_UID:$APP_GID
 
 EXPOSE 3000
 

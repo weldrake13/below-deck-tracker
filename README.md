@@ -37,16 +37,29 @@ Only yachts with a known MMSI in `content/yachts.json` can be tracked — see
 
 ## Deploying
 
+On the server the checkout is `/opt/below-deck-tracker`, owned by root. The site runs as its
+own account, `bdtracker`, which can write only its cache volume. First time:
+
 ```bash
-./deploy.sh   # run from the repo root, on the server
+sudo useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin bdtracker
+sudo git clone https://github.com/weldrake13/below-deck-tracker.git /opt/below-deck-tracker
+cd /opt/below-deck-tracker
+sudo cp .env.example .env      # then set BIND_ADDR=172.18.0.1 in it
 ```
 
-Pulls `main`, runs `docker compose up -d --build`, prunes dangling images.
+Then, and for every update:
+
+```bash
+sudo ./deploy.sh            # the newest main
+sudo ./deploy.sh COMMIT     # exactly that commit
+```
+
+It builds and restarts the container, then removes the image it replaced and nothing else.
 
 `content/` is bind-mounted — fixing a season number or adding a yacht just needs
-`docker compose restart web`, no rebuild.
+`sudo docker compose restart web`, no rebuild.
 
-`.env` (copy from `.env.example`) sets the port and the aisstream.io key.
+`.env` (copy from `.env.example`) sets the address, the port and the aisstream.io key.
 `docker-compose.yml` reads it automatically.
 
 ---
@@ -83,10 +96,10 @@ flowchart LR
 ```mermaid
 flowchart LR
     Dev["Developer"] -->|"git push"| Repo["GitHub"]
-    Repo -->|"git pull (deploy.sh)"| Host["Production host"]
+    Repo -->|"git fetch (deploy.sh)"| Host["Production host"]
 
     subgraph Host
-        Compose["docker compose"] --> Container["below-deck-tracker container\nNode, published on :3100"]
+        Compose["docker compose"] --> Container["below-deck-tracker container\nNode, published on 172.18.0.1:3100"]
         Container -.->|"bind mount, read-only"| ContentDir["./content"]
     end
 
